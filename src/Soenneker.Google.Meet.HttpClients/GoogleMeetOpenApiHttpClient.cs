@@ -12,6 +12,8 @@ using Soenneker.Utils.HttpClientCache.Abstract;
 namespace Soenneker.Google.Meet.HttpClients;
 public sealed class GoogleMeetOpenApiHttpClient : IGoogleMeetOpenApiHttpClient
 {
+    private readonly string _httpClientCacheKey = $"{nameof(GoogleMeetOpenApiHttpClient)}:{Guid.NewGuid():N}";
+
     private readonly IHttpClientCache _httpClientCache;
     private readonly IConfiguration _config;
 
@@ -25,7 +27,7 @@ public sealed class GoogleMeetOpenApiHttpClient : IGoogleMeetOpenApiHttpClient
 
     public ValueTask<HttpClient> Get(CancellationToken cancellationToken = default)
     {
-        return _httpClientCache.Get(nameof(GoogleMeetOpenApiHttpClient), (config: _config, baseUrl: _config["Meet:ClientBaseUrl"] ?? _prodBaseUrl), static state =>
+        return _httpClientCache.Get(_httpClientCacheKey, (config: _config, baseUrl: _config["Meet:ClientBaseUrl"] ?? _prodBaseUrl), static state =>
         {
             var apiKey = state.config.GetValueStrict<string>("Google:Meet:AccessToken");
             string authHeaderName = state.config["Meet:AuthHeaderName"] ?? "Authorization";
@@ -45,11 +47,11 @@ public sealed class GoogleMeetOpenApiHttpClient : IGoogleMeetOpenApiHttpClient
 
     public void Dispose()
     {
-        _httpClientCache.RemoveSync(nameof(GoogleMeetOpenApiHttpClient));
+        _httpClientCache.RemoveSync(_httpClientCacheKey);
     }
 
     public ValueTask DisposeAsync()
     {
-        return _httpClientCache.Remove(nameof(GoogleMeetOpenApiHttpClient));
+        return _httpClientCache.Remove(_httpClientCacheKey);
     }
 }

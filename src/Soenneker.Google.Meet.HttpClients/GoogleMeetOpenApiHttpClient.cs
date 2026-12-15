@@ -29,7 +29,7 @@ public sealed class GoogleMeetOpenApiHttpClient : IGoogleMeetOpenApiHttpClient
     {
         return _httpClientCache.Get(_httpClientCacheKey, (config: _config, baseUrl: _config["Meet:ClientBaseUrl"] ?? _prodBaseUrl), static state =>
         {
-            var apiKey = state.config.GetValueStrict<string>("Google:Meet:AccessToken");
+            var apiKey = state.config["Google:Meet:AccessToken"] ?? throw new System.InvalidOperationException("Missing configuration value: Google:Meet:AccessToken");
             string authHeaderName = state.config["Meet:AuthHeaderName"] ?? "Authorization";
             string authHeaderValueTemplate = state.config["Meet:AuthHeaderValueTemplate"] ?? "Bearer {token}";
             string authHeaderValue = authHeaderValueTemplate.Replace("{token}", apiKey, StringComparison.Ordinal);

@@ -17,7 +17,7 @@ public sealed class GoogleMeetOpenApiHttpClient : IGoogleMeetOpenApiHttpClient
     private readonly IHttpClientCache _httpClientCache;
     private readonly IConfiguration _config;
 
-    private const string _prodBaseUrl = "https://meet.googleapis.com/";
+    private static readonly Uri _prodBaseUrl = new("https://meet.googleapis.com/");
 
     public GoogleMeetOpenApiHttpClient(IHttpClientCache httpClientCache, IConfiguration config)
     {
@@ -27,16 +27,16 @@ public sealed class GoogleMeetOpenApiHttpClient : IGoogleMeetOpenApiHttpClient
 
     public ValueTask<HttpClient> Get(CancellationToken cancellationToken = default)
     {
-        return _httpClientCache.Get(_httpClientCacheKey, (config: _config, baseUrl: _config["Meet:ClientBaseUrl"] ?? _prodBaseUrl), static state =>
+        return _httpClientCache.Get(_httpClientCacheKey, _config, static config =>
         {
-            var apiKey = state.config.GetStringStrict("Google:Meet:AccessToken");
-            string authHeaderName = state.config["Meet:AuthHeaderName"] ?? "Authorization";
-            string authHeaderValueTemplate = state.config["Meet:AuthHeaderValueTemplate"] ?? "Bearer {token}";
+            var apiKey = config.GetStringStrict("Google:Meet:AccessToken");
+            string authHeaderName = config["Meet:AuthHeaderName"] ?? "Authorization";
+            string authHeaderValueTemplate = config["Meet:AuthHeaderValueTemplate"] ?? "Bearer {token}";
             string authHeaderValue = authHeaderValueTemplate.Replace("{token}", apiKey, StringComparison.Ordinal);
 
             return new HttpClientOptions
             {
-                BaseAddress = new Uri(state.baseUrl),
+                BaseAddress = config["Meet:ClientBaseUrl"] is { } url ? new Uri(url) : _prodBaseUrl,
                 DefaultRequestHeaders = new Dictionary<string, string>
                 {
                     {authHeaderName, authHeaderValue},
